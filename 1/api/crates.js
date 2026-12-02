@@ -1,0 +1,2 @@
+window.ALL_CRATES = ["bare_metal","bitfield","byteorder","cortex_m","cortex_m_macros","cortex_m_rtic_macros","critical_section","embedded_hal","hash32","hashbrown","heapless","indexmap","proc_macro2","quote","rtic","rtic_core","rtic_monotonic","rtic_syntax","stable_deref_trait","syn","unicode_ident","vcell","volatile_register"];
+//{"start":21,"fragment_lengths":[12,11,12,11,18,23,19,15,9,12,11,11,14,8,7,12,17,14,21,6,16,8,20]}
