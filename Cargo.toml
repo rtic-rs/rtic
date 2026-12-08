@@ -14,14 +14,14 @@ name = "cortex-m-rtic"
 readme = "README.md"
 repository = "https://github.com/rtic-rs/cortex-m-rtic"
 
-version = "1.1.4"
+version = "1.2.0"
 
 [lib]
 name = "rtic"
 
 [dependencies]
 cortex-m = "0.7.0"
-cortex-m-rtic-macros = { path = "macros", version = "1.1.6" }
+cortex-m-rtic-macros = { path = "macros", version = "1.2.0" }
 rtic-monotonic = "1.0.0"
 rtic-core = "1.0.0"
 heapless = "0.9"
@@ -33,7 +33,7 @@ version_check = "0.9"
 [dev-dependencies]
 lm3s6965 = "0.2.0"
 cortex-m-semihosting = "0.5.0"
-systick-monotonic = "1.0.0"
+systick-monotonic = "2.0.0"
 
 # enable 'portable-atomic*' heapless feature, when building examples for thumbv6m
 [target.thumbv6m-none-eabi.dev-dependencies]
