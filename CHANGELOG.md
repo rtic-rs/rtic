@@ -15,8 +15,9 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ### Changed
 
+- Update systick-monotonic to v2 to pull in fugit 0.4
 - Bump heapless to 0.9
-- Update rtic-syntax to pre-release supporting syn v2
+- Update rtic-syntax to v2 supporting syn v2
 - Bump lm3s6965 to 0.2.0
 
 ## [v1.1.4] - 2023-02-26
