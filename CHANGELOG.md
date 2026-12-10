@@ -11,6 +11,14 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ### Fixed
 
+### Changed
+
+## [v1.2.0] - 2026-12-09
+
+### Added
+
+### Fixed
+
 - Removed unused `proc-macro-error` crate from dependencies
 
 ### Changed
