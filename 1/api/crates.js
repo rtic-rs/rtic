@@ -1,0 +1,2 @@
+window.ALL_CRATES = [{"c":"bare_metal"},{"c":"bitfield"},{"c":"byteorder"},{"c":"cortex_m"},{"c":"cortex_m_macros"},{"c":"cortex_m_rtic_macros"},{"c":"critical_section"},{"c":"embedded_hal"},{"c":"hash32"},{"c":"hashbrown"},{"c":"heapless"},{"c":"indexmap"},{"c":"proc_macro2"},{"c":"quote"},{"c":"rtic"},{"c":"rtic_core"},{"c":"rtic_monotonic"},{"c":"rtic_syntax"},{"c":"stable_deref_trait"},{"c":"syn"},{"c":"unicode_ident"},{"c":"vcell"},{"c":"volatile_register"}];
+//{"start":21,"fragment_lengths":[18,17,18,17,24,29,25,21,15,18,17,17,20,14,13,18,23,20,27,12,22,14,26]}
