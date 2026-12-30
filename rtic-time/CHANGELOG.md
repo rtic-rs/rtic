@@ -7,6 +7,10 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ## Unreleased
 
+### Changed
+
+- Hoist `Backend::now()` outside `pop_if()`'s critical section in `TimerQueue::on_monotonic_interrupt()`
+
 ## v3.1.0 - 2026-11-25
 
 ### Added

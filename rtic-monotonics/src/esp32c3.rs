@@ -67,9 +67,12 @@ impl TimerBackend {
                 .offset(cpu_interrupt_number)
                 .write_volatile(15);
         }
-        timer
-            .conf()
-            .modify(|_, w| w.timer_unit0_work_en().set_bit().timer_unit1_core0_stall_en().clear_bit());
+        timer.conf().modify(|_, w| {
+            w.timer_unit0_work_en()
+                .set_bit()
+                .timer_unit1_core0_stall_en()
+                .clear_bit()
+        });
         TIMER_QUEUE.initialize(Self {})
     }
 }
