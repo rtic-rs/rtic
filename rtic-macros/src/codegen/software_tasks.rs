@@ -24,7 +24,7 @@ pub fn codegen(app: &App, analysis: &Analysis) -> TokenStream2 {
 
         if !task.args.shared_resources.is_empty() {
             let (item, constructor) =
-                shared_resources_struct::codegen(Context::SoftwareTask(name), app);
+                shared_resources_struct::codegen(Context::SoftwareTask(name), app, analysis);
 
             root.push(item);
 

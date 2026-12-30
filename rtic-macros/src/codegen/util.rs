@@ -152,6 +152,10 @@ pub fn need_to_lock_ident(name: &Ident) -> Ident {
     Ident::new(&format!("{name}_that_needs_to_be_locked"), name.span())
 }
 
+pub fn no_lock_needed_ident(name: &Ident) -> Ident {
+    Ident::new(&format!("{name}_no_lock_needed"), name.span())
+}
+
 pub fn zero_prio_dispatcher_ident() -> Ident {
     Ident::new("__rtic_internal_async_0_prio_dispatcher", Span::call_site())
 }

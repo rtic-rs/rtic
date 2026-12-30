@@ -1,11 +1,19 @@
-use crate::syntax::{ast::App, Context};
+use crate::analyze::Analysis;
+use crate::syntax::{analyze::Ownership, ast::App, Context};
 use proc_macro2::TokenStream as TokenStream2;
 use quote::quote;
 
 use crate::codegen::util;
 
 /// Generate shared resources structs
-pub fn codegen(ctxt: Context, app: &App) -> (TokenStream2, TokenStream2) {
+pub fn codegen(ctxt: Context, app: &App, analysis: &Analysis) -> (TokenStream2, TokenStream2) {
+    let task_prio = match ctxt {
+        Context::Init => unreachable!("Tried to generate shared resources struct for init"),
+        Context::Idle => 0,
+        Context::HardwareTask(name) => app.hardware_tasks[name].args.priority,
+        Context::SoftwareTask(name) => app.software_tasks[name].args.priority,
+    };
+
     let resources = match ctxt {
         Context::Init => unreachable!("Tried to generate shared resources struct for init"),
         Context::Idle => {
@@ -57,15 +65,26 @@ pub fn codegen(ctxt: Context, app: &App) -> (TokenStream2, TokenStream2) {
                 pub #name: &'a #ty
             ));
         } else {
+            let ceiling = match analysis.ownerships.get(name) {
+                Some(Ownership::Owned { priority } | Ownership::CoOwned { priority }) => *priority,
+                Some(Ownership::Contended { ceiling }) => *ceiling,
+                None => 0,
+            };
+            let proxy_name = if task_prio >= ceiling {
+                util::no_lock_needed_ident(name)
+            } else {
+                shared_name
+            };
+
             fields.push(quote!(
                 #(#cfgs)*
                 #[allow(missing_docs)]
-                pub #name: shared_resources::#shared_name<'a>
+                pub #name: shared_resources::#proxy_name<'a>
             ));
 
             values.push(quote!(
                 #(#cfgs)*
-                #name: shared_resources::#shared_name::new()
+                #name: shared_resources::#proxy_name::new()
 
             ));
 
