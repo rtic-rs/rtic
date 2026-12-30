@@ -120,7 +120,7 @@ pub fn codegen(app: &App, analysis: &Analysis) -> TokenStream2 {
                         .get(name)
                         .is_some_and(|a| a.is_exclusive())
             }) || app.idle.as_ref().is_some_and(|idle| {
-                0 >= ceiling
+                ceiling == 0
                     && idle
                         .args
                         .shared_resources
