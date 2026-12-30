@@ -38,19 +38,62 @@ pub fn codegen(app: &App, analysis: &Analysis) -> TokenStream2 {
             quote!()
         };
 
-        for name in channel.tasks.iter() {
+        let use_bitmask = (2..=32).contains(&channel.tasks.len());
+        let mask_ident = util::ready_mask_ident(level);
+
+        if use_bitmask {
+            items.push(quote!(
+                #[allow(non_upper_case_globals)]
+                #[doc(hidden)]
+                static #mask_ident: rtic::export::atomic::AtomicU32 =
+                    rtic::export::atomic::AtomicU32::new(0);
+            ));
+        }
+
+        for (idx, name) in channel.tasks.iter().enumerate() {
             let task = &app.software_tasks[name];
             let cfgs = &task.cfgs;
             let exec = util::executor_expr(name);
 
-            stmts.push(quote!(
-                #(#cfgs)*
-                #exec.poll(|| {
-                    #exec.set_pending();
-                    #pend_interrupt
-                });
-            ));
+            if use_bitmask {
+                let bit = idx as u32;
+                stmts.push(quote!(
+                    #(#cfgs)*
+                    #bit => {
+                        #exec.poll_ready(|| {
+                            #mask_ident.fetch_or(1u32 << #bit, rtic::export::atomic::Ordering::Release);
+                            #pend_interrupt
+                        });
+                    }
+                ));
+            } else {
+                stmts.push(quote!(
+                    #(#cfgs)*
+                    #exec.poll(|| {
+                        #exec.set_pending();
+                        #pend_interrupt
+                    });
+                ));
+            }
         }
+
+        let dispatch_body = if use_bitmask {
+            quote!(
+                if #mask_ident.load(rtic::export::atomic::Ordering::Relaxed) != 0 {
+                    let mut __rtic_ready = #mask_ident.swap(0, rtic::export::atomic::Ordering::AcqRel);
+                    while __rtic_ready != 0 {
+                        let __rtic_idx = __rtic_ready.trailing_zeros();
+                        __rtic_ready &= __rtic_ready - 1;
+                        match __rtic_idx {
+                            #(#stmts)*
+                            _ => {}
+                        }
+                    }
+                }
+            )
+        } else {
+            quote!(#(#stmts)*)
+        };
 
         if level > 0 {
             let doc = format!("Interrupt handler to dispatch async tasks at priority {level}");
@@ -73,7 +116,7 @@ pub fn codegen(app: &App, analysis: &Analysis) -> TokenStream2 {
                     const PRIORITY: u8 = #level;
 
                     rtic::export::run(PRIORITY, || {
-                        #(#stmts)*
+                        #dispatch_body
                     });
 
                     #(#exit_stmts)*
@@ -84,7 +127,7 @@ pub fn codegen(app: &App, analysis: &Analysis) -> TokenStream2 {
                 #[allow(non_snake_case)]
                 unsafe fn #dispatcher_name() -> ! {
                     loop {
-                        #(#stmts)*
+                        #dispatch_body
                     }
                 }
             ));

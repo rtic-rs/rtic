@@ -118,11 +118,29 @@ pub fn codegen(ctxt: Context, app: &App, analysis: &Analysis) -> TokenStream2 {
             quote!()
         };
 
+        let ready_bit = util::task_ready_bit(analysis, priority, name);
+        let set_ready_bit = if let Some(bit) = ready_bit {
+            let mask_ident = util::ready_mask_ident(priority);
+            quote!(#mask_ident.fetch_or(1u32 << #bit, rtic::export::atomic::Ordering::Release);)
+        } else {
+            quote!()
+        };
+        let spawn_method = if ready_bit.is_some() {
+            quote!(spawn_without_pending)
+        } else {
+            quote!(spawn)
+        };
+
         let internal_spawn_ident = util::internal_task_ident(name, "spawn");
         let internal_waker_ident = util::internal_task_ident(name, "waker");
         let (input_args, input_tupled, input_untupled, input_ty) =
             util::regroup_inputs(&spawnee.inputs);
         let exec = util::executor_expr(name);
+        let set_task_pending = if ready_bit.is_some() {
+            quote!()
+        } else {
+            quote!(#exec.set_pending();)
+        };
 
         let local_task = app.software_tasks[t].args.local_task;
         let unsafety = if local_task {
@@ -138,13 +156,13 @@ pub fn codegen(ctxt: Context, app: &App, analysis: &Analysis) -> TokenStream2 {
         let spawn = if !task.is_extern {
             quote! {
                 let future = #name(unsafe { #name::Context::new() } #(,#input_untupled)*);
-                exec.spawn(future);
+                exec.#spawn_method(future);
             }
         } else if task.is_bottom {
             quote! {
                 let future = #name(unsafe { #name::Context::new() } #(,#input_untupled)*);
                 let future = rtic::export::executor::assert_task_diverges(future);
-                exec.spawn(future);
+                exec.#spawn_method(future);
             }
         } else {
             quote! {
@@ -158,7 +176,7 @@ pub fn codegen(ctxt: Context, app: &App, analysis: &Analysis) -> TokenStream2 {
                 // we created cannot have a lifetime longer than the `Context`, we can
                 // `transmute` the future into a `'static` future.
                 let future = unsafe { core::mem::transmute(future) };
-                exec.spawn(future);
+                exec.#spawn_method(future);
             }
         };
 
@@ -177,6 +195,7 @@ pub fn codegen(ctxt: Context, app: &App, analysis: &Analysis) -> TokenStream2 {
                         let exec = #exec;
                         if exec.try_allocate() {
                             #spawn
+                            #set_ready_bit
                             #pend_interrupt
 
                             Ok(())
@@ -198,7 +217,8 @@ pub fn codegen(ctxt: Context, app: &App, analysis: &Analysis) -> TokenStream2 {
                 // SAFETY: the executor's storage was declared for this task.
                 unsafe {
                     #exec.waker(|| {
-                        #exec.set_pending();
+                        #set_task_pending
+                        #set_ready_bit
                         #pend_interrupt
                     })
                 }
