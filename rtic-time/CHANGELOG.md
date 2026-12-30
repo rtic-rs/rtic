@@ -7,6 +7,10 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ## Unreleased
 
+### Changed
+
+- Remove redundant `fence(Ordering::SeqCst)` inside `critical_section::with` in `LinkedList` (`pop_if`, `delete`, `insert`)
+
 ## v3.1.0 - 2026-11-25
 
 ### Added

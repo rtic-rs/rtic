@@ -252,6 +252,11 @@ impl<F: Future + 'static> AsyncTaskExecutor<F> {
     /// Allocate the executor. To use with `spawn`.
     #[inline(always)]
     pub unsafe fn try_allocate(&self) -> bool {
+        // Fast path avoids an atomic RMW / critical-section libcall on targets without atomics
+        // (e.g. RV32IMC) when the executor is already running.
+        if self.running.load(Ordering::Relaxed) {
+            return false;
+        }
         // Try to reserve the executor for a future.
         self.running
             .compare_exchange(false, true, Ordering::AcqRel, Ordering::Relaxed)

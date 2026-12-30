@@ -9,6 +9,7 @@ For each category, _Added_, _Changed_, _Fixed_ add new entries at the top!
 
 ### Changed
 
+- Merge `is_closed()` and `freeq.pop_front()` into a single critical section in `Channel::try_send()`, and remove redundant `fence(Ordering::SeqCst)` inside `return_free_slot()`'s critical section
 - Require `heapless` v0.9.4 (RUSTSEC-2026-0574 to RUSTSEC-2026-0582)
 
 ## v1.6.1 - 2026-11-04
