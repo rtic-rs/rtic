@@ -9,6 +9,7 @@ For each category, _Added_, _Changed_, _Fixed_ add new entries at the top!
 
 ### Changed
 
+- Remove redundant `fence(Ordering::SeqCst)` inside `critical_section::with` in `Arbiter` (`access`, `try_access`, `release`), and call `next.wake()` outside the critical section in `Arbiter::release()`
 - Require `heapless` v0.9.4 (RUSTSEC-2026-0574 to RUSTSEC-2026-0582)
 
 ## v1.6.1 - 2026-11-04

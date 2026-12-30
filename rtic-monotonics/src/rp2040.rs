@@ -114,7 +114,7 @@ impl TimerQueueBackend for TimerBackend {
     }
 
     fn clear_compare_flag() {
-        Self::timer().intr().modify(|_, w| w.alarm_0().bit(true));
+        Self::timer().intr().write(|w| w.alarm_0().bit(true));
     }
 
     fn pend_interrupt() {
