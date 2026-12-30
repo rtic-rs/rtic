@@ -210,6 +210,11 @@ impl<T: Copy> SignalReader<'_, T> {
     /// Upon read, the stored value is evicted.
     pub async fn wait(&mut self) -> T {
         poll_fn(|ctx| {
+            // Fast path: avoid registering the waker (and its extra critical section) when a value
+            // is already ready.
+            if let Store::Set(value) = self.take() {
+                return Poll::Ready(value);
+            }
             self.parent.waker.register(ctx.waker());
             match self.take() {
                 Store::Unset => Poll::Pending,

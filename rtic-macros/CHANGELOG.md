@@ -11,6 +11,11 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 - Upgraded from syn 2.x to syn 3.x
 
+### Fixed
+
+- Allow priority `15` on ESP32-C3 and ESP32-C6 (matching hardware and `lock()`) instead of rejecting it with `<=`
+- Error at compile time when ESP32-C6 dispatchers + hardware tasks exceed `EXTERNAL_INTERRUPTS.len()` (12) instead of silently dropping extras
+
 ## [v2.4.0] - 2026-10-21
 
 ### Changed

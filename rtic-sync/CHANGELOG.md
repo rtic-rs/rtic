@@ -9,6 +9,7 @@ For each category, _Added_, _Changed_, _Fixed_ add new entries at the top!
 
 ### Changed
 
+- Check for an already-ready value before registering the waker in `SignalReader::wait()` and `WatchReader::changed()` (saving a critical section on the ready fast path)
 - Require `heapless` v0.9.4 (RUSTSEC-2026-0574 to RUSTSEC-2026-0582)
 
 ## v1.6.1 - 2026-11-04

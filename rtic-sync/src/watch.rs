@@ -168,6 +168,12 @@ impl<T: Copy> WatchReader<'_, T> {
     /// If current value is already seen, it will wait for a new value to be written and then read it.
     pub async fn changed(&mut self) -> T {
         poll_fn(|ctx| {
+            // Fast path: skip waker registration CS when an unseen value is already available.
+            if !self.get_seen() {
+                if let Some(value) = self.try_get() {
+                    return Poll::Ready(value);
+                }
+            }
             self.parent.waker.register(ctx.waker());
 
             if self.get_seen() {

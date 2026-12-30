@@ -22,7 +22,7 @@ impl CriticalSectionWakerRegistration {
     /// Register a waker.
     /// This will overwrite the previous waker if there was one.
     pub fn register(&self, new_waker: &Waker) {
-        critical_section::with(|_| {
+        let old_waker = critical_section::with(|_| {
             // SAFETY: This access is protected by the critical section.
             let self_waker = unsafe { &mut *self.waker.get() };
 
@@ -32,35 +32,29 @@ impl CriticalSectionWakerRegistration {
                 // Optimization: If both the old and new Wakers wake the same task, we can simply
                 // keep the old waker, skipping the clone. (In most executor implementations,
                 // cloning a waker is somewhat expensive, comparable to cloning an Arc).
-                Some(ref w2) if (w2.will_wake(new_waker)) => {}
-                _ => {
-                    // clone the new waker and store it
-                    if let Some(old_waker) = self_waker.replace(new_waker.clone()) {
-                        // We had a waker registered for another task. Wake it, so the other task can
-                        // reregister itself if it's still interested.
-                        //
-                        // If two tasks are waiting on the same thing concurrently, this will cause them
-                        // to wake each other in a loop fighting over this WakerRegistration. This wastes
-                        // CPU but things will still work.
-                        //
-                        // If the user wants to have two tasks waiting on the same thing they should use
-                        // a more appropriate primitive that can store multiple wakers.
-                        old_waker.wake()
-                    }
-                }
+                Some(ref w2) if (w2.will_wake(new_waker)) => None,
+                _ => self_waker.replace(new_waker.clone()),
             }
         });
+
+        // Wake the displaced waker outside the global critical section.
+        if let Some(old_waker) = old_waker {
+            old_waker.wake();
+        }
     }
 
     /// Wake the waker.
     pub fn wake(&self) {
-        critical_section::with(|_| {
+        let waker = critical_section::with(|_| {
             // SAFETY: This access is protected by the critical section.
             let self_waker = unsafe { &mut *self.waker.get() };
-            if let Some(waker) = self_waker.take() {
-                waker.wake()
-            }
+            self_waker.take()
         });
+
+        // Call `wake()` outside the global critical section to avoid blocking interrupts.
+        if let Some(waker) = waker {
+            waker.wake();
+        }
     }
 }
 

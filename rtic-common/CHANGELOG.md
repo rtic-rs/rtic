@@ -7,6 +7,10 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ## [Unreleased]
 
+### Changed
+
+- Call `waker.wake()` and displaced `old_waker.wake()` outside the global critical section in `CriticalSectionWakerRegistration`
+
 ## v1.3.0 - 2026-11-04
 
 ### Added
