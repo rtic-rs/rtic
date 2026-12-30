@@ -102,11 +102,15 @@ impl<Backend: TimerQueueBackend> TimerQueue<Backend> {
         Backend::on_interrupt();
 
         loop {
+            // Read the hardware timer outside the queue's global critical section so backends
+            // that poll for synchronization (e.g. ESP32-C3 SYSTIMER) never spin with all
+            // interrupts disabled.
+            let now = Backend::now();
             let mut release_at = None;
             let head = self.queue.pop_if(|head| {
                 release_at = Some(head.release_at);
 
-                let should_pop = Backend::now().is_at_least(head.release_at);
+                let should_pop = now.is_at_least(head.release_at);
                 head.was_popped.store(should_pop, Ordering::Relaxed);
 
                 should_pop

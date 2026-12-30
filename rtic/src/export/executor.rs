@@ -237,6 +237,11 @@ impl<F: Future + 'static> AsyncTaskExecutor<F> {
     /// Checks if a waker has pended the executor and simultaneously clears the flag.
     #[inline(always)]
     fn check_and_clear_pending(&self) -> bool {
+        // Fast path avoids an atomic RMW / critical-section libcall on targets without atomics
+        // (e.g. RV32IMC) when the task is not pending.
+        if !self.pending.load(Ordering::Relaxed) {
+            return false;
+        }
         // Ordering::Acquire to enforce that update of task is visible to poll
         self.pending
             .compare_exchange(true, false, Ordering::Acquire, Ordering::Relaxed)
