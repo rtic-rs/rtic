@@ -9,6 +9,7 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ### Fixed
 
+- RP2040 & RP235x: use `.write()` instead of `.modify()` on the Write-1-to-Clear `TIMER.INTR` register in `clear_compare_flag()` so other alarms' pending flags are not cleared and a redundant MMIO read is avoided
 - STM32, SysTick and Silabs monotonic macros accept a `u32` or `u64` typed tick rate
 
 ## v3.1.0 - 2026-11-25

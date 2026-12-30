@@ -28,7 +28,7 @@ use core::future::poll_fn;
 use core::ops::{Deref, DerefMut};
 use core::pin::Pin;
 use core::task::{Poll, Waker};
-use portable_atomic::{fence, AtomicBool, Ordering};
+use portable_atomic::{AtomicBool, Ordering};
 use rtic_common::dropper::OnDrop;
 use rtic_common::wait_queue::{Link, WaitQueue};
 
@@ -98,8 +98,6 @@ impl<T> Arbiter<T> {
 
         poll_fn(|cx| {
             critical_section::with(|_| {
-                fence(Ordering::SeqCst);
-
                 // The queue is empty and noone has taken the value.
                 if self.wait_queue.is_empty() && !self.taken.load(Ordering::Relaxed) {
                     self.taken.store(true, Ordering::Relaxed);
@@ -150,8 +148,6 @@ impl<T> Arbiter<T> {
     /// If someone is in queue to get it, this will return `None`.
     pub fn try_access(&self) -> Option<ExclusiveAccess<'_, T>> {
         critical_section::with(|_| {
-            fence(Ordering::SeqCst);
-
             // The queue is empty and noone has taken the value.
             if self.wait_queue.is_empty() && !self.taken.load(Ordering::Relaxed) {
                 self.taken.store(true, Ordering::Relaxed);
@@ -169,14 +165,18 @@ impl<T> Arbiter<T> {
 
     /// Hand the lock over to the next waiter, or mark it as free if there is none.
     fn release(&self) {
-        critical_section::with(|_| {
-            fence(Ordering::SeqCst);
-
-            match self.wait_queue.pop() {
-                Some(next) => next.wake(),
-                None => self.taken.store(false, Ordering::Relaxed),
+        let next = critical_section::with(|_| match self.wait_queue.pop() {
+            Some(next) => Some(next),
+            None => {
+                self.taken.store(false, Ordering::Relaxed);
+                None
             }
-        })
+        });
+
+        // Wake the next waiter outside the global critical section.
+        if let Some(next) = next {
+            next.wake();
+        }
     }
 }
 
