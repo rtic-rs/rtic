@@ -48,9 +48,6 @@ impl<T: Clone> DoublyLinkedList<T> {
     /// Pop the first element in the queue.
     pub fn pop(&self) -> Option<T> {
         cs::with(|_| {
-            // Make sure all previous writes are visible
-            core::sync::atomic::fence(Ordering::SeqCst);
-
             let head = self.head.load(Self::R);
 
             // SAFETY: `as_ref` is safe as `insert` requires a valid reference to a link
@@ -91,9 +88,6 @@ impl<T: Clone> DoublyLinkedList<T> {
     /// The link must live until it is removed from the queue.
     pub unsafe fn push(&self, link: Pin<&Link<T>>) {
         cs::with(|_| {
-            // Make sure all previous writes are visible
-            core::sync::atomic::fence(Ordering::SeqCst);
-
             let tail = self.tail.load(Self::R);
 
             // SAFETY: This datastructure does not move the underlying value.
@@ -207,9 +201,6 @@ impl<T: Clone> Link<T> {
     /// Remove this link from a linked list.
     pub fn remove_from_list(&self, list: &DoublyLinkedList<T>) {
         cs::with(|_| {
-            // Make sure all previous writes are visible
-            core::sync::atomic::fence(Ordering::SeqCst);
-
             if self.is_popped() {
                 return;
             }

@@ -9,6 +9,7 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ### Fixed
 
+- ESP32-C6 SYSTIMER: avoid wiping `timer_unit_sel` / `timer_unit0_work_en` register bits on `write()`, remove redundant `.try_into().unwrap()` in `set_compare()`, and save/restore `mstatus.MIE` in `pend_interrupt()`
 - STM32, SysTick and Silabs monotonic macros accept a `u32` or `u64` typed tick rate
 
 ## v3.1.0 - 2026-11-25

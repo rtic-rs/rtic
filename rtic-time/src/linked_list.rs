@@ -24,9 +24,6 @@ impl<T: PartialOrd + Clone> LinkedList<T> {
     /// Pop the first element in the queue if the closure returns true.
     pub fn pop_if<F: FnOnce(&T) -> bool>(&self, f: F) -> Option<T> {
         cs::with(|_| {
-            // Make sure all previous writes are visible
-            core::sync::atomic::fence(Ordering::SeqCst);
-
             let head = self.head.load(Ordering::Relaxed);
 
             // SAFETY: `as_ref` is safe as `insert` requires a valid reference to a link
@@ -49,9 +46,6 @@ impl<T: PartialOrd + Clone> LinkedList<T> {
     /// Delete a link at an address.
     pub fn delete(&self, addr: usize) {
         cs::with(|_| {
-            // Make sure all previous writes are visible
-            core::sync::atomic::fence(Ordering::SeqCst);
-
             let head = self.head.load(Ordering::Relaxed);
 
             // SAFETY: `as_ref` is safe as `insert` requires a valid reference to a link
@@ -102,9 +96,6 @@ impl<T: PartialOrd + Clone> LinkedList<T> {
             // SAFETY: This datastructure does not move the underlying value.
             let val = val.get_ref();
             let addr = val as *const _ as usize;
-
-            // Make sure all previous writes are visible
-            core::sync::atomic::fence(Ordering::SeqCst);
 
             let head = self.head.load(Ordering::Relaxed);
 

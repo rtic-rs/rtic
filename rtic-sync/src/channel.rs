@@ -161,8 +161,6 @@ impl<T, const N: usize> Channel<T, N> {
     /// SAFETY: the caller must own `slot` and return it at most once.
     unsafe fn return_free_slot(&self, slot: u8) {
         critical_section::with(|cs| {
-            fence(Ordering::SeqCst);
-
             // If someone is waiting in the `wait_queue`, wake the first one up & hand it the free slot.
             if let Some((wait_head, mut freeq_slot)) = self.wait_queue.pop() {
                 // SAFETY: `freeq_slot` is valid for writes: we are in a critical
@@ -390,20 +388,21 @@ impl<T, const N: usize> Sender<'_, T, N> {
             return Err(TrySendError::Full(val));
         }
 
-        // No receiver available.
-        if self.is_closed() {
-            return Err(TrySendError::NoReceiver(val));
-        }
-
-        let free_slot = critical_section::with(|cs| unsafe {
-            // SAFETY: `self.0.freeq` is not called recursively.
-            self.0.freeq(cs, |q| q.pop_front())
+        let slot_result = critical_section::with(|cs| unsafe {
+            // SAFETY: `self.0.receiver_dropped` and `self.0.freeq` are not called recursively.
+            if self.0.receiver_dropped(cs, |v| *v) {
+                Err(TrySendError::NoReceiver(()))
+            } else {
+                self.0
+                    .freeq(cs, |q| q.pop_front())
+                    .ok_or(TrySendError::Full(()))
+            }
         });
 
-        let idx = if let Some(idx) = free_slot {
-            idx
-        } else {
-            return Err(TrySendError::Full(val));
+        let idx = match slot_result {
+            Ok(idx) => idx,
+            Err(TrySendError::NoReceiver(())) => return Err(TrySendError::NoReceiver(val)),
+            Err(TrySendError::Full(())) => return Err(TrySendError::Full(val)),
         };
 
         self.send_footer(idx, val).map_err(TrySendError::NoReceiver)

@@ -20,6 +20,11 @@ Example:
 
 ## [Unreleased]
 
+### Changed
+
+- Skip redundant `mxint_thresh` MMIO writes in ESP32-C6 `lock()` when already at or above `ceiling + 1`
+- Add a `Relaxed` load fast path before `compare_exchange` in `AsyncTaskExecutor::try_allocate()`
+
 ## [v2.4.0] - 2026-10-21
 
 ### Changed
