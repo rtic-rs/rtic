@@ -119,6 +119,13 @@ pub fn codegen(app: &App, analysis: &Analysis) -> TokenStream2 {
                         .shared_resources
                         .get(name)
                         .is_some_and(|a| a.is_exclusive())
+            }) || app.idle.as_ref().is_some_and(|idle| {
+                0 >= ceiling
+                    && idle
+                        .args
+                        .shared_resources
+                        .get(name)
+                        .is_some_and(|a| a.is_exclusive())
             });
 
             if any_at_ceiling {
