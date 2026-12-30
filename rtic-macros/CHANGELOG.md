@@ -9,6 +9,7 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ### Changed
 
+- Use a per-dispatcher `AtomicU32` ready bitmask for async software task dispatchers with `2..=32` tasks (skipping per-task `pending` polling on idle and checking only ready bits)
 - Upgraded from syn 2.x to syn 3.x
 
 ## [v2.4.0] - 2026-10-21

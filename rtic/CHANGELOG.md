@@ -20,6 +20,10 @@ Example:
 
 ## [Unreleased]
 
+### Added
+
+- `AsyncTaskExecutor::spawn_without_pending()` and `AsyncTaskExecutor::poll_ready()` for bitmask dispatchers
+
 ## [v2.4.0] - 2026-10-21
 
 ### Changed

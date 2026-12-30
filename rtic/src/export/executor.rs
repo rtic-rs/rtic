@@ -268,9 +268,38 @@ impl<F: Future + 'static> AsyncTaskExecutor<F> {
         self.set_pending();
     }
 
+    /// Spawn a future without setting the per-task `pending` flag.
+    ///
+    /// Used by bitmask dispatchers where a shared ready mask tracks pending tasks.
+    #[inline(always)]
+    pub unsafe fn spawn_without_pending(&self, future: F) {
+        // This unsafe is protected by `running` being false and the atomic setting it to true.
+        unsafe {
+            self.task.get().write(MaybeUninit::new(future));
+        }
+    }
+
     #[inline(always)]
     pub const fn waker(&self, wake: fn()) -> Waker {
         unsafe { Waker::from_raw(RawWaker::new(wake as *const (), &WAKER_VTABLE)) }
+    }
+
+    /// Poll the future in the executor, assuming the caller already consumed its ready bit
+    /// from a shared dispatcher bitmask with `Acquire` ordering.
+    #[inline(always)]
+    pub fn poll_ready(&self, wake: fn()) {
+        if self.is_running() {
+            let waker = self.waker(wake);
+            let mut cx = Context::from_waker(&waker);
+            let future = unsafe { Pin::new_unchecked(&mut *(self.task.get() as *mut F)) };
+
+            match future.poll(&mut cx) {
+                Poll::Ready(_) => {
+                    self.running.store(false, Ordering::Release);
+                }
+                Poll::Pending => {}
+            }
+        }
     }
 
     /// Poll the future in the executor.

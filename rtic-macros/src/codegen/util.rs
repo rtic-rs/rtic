@@ -156,6 +156,26 @@ pub fn zero_prio_dispatcher_ident() -> Ident {
     Ident::new("__rtic_internal_async_0_prio_dispatcher", Span::call_site())
 }
 
+/// Internal ready-bitmask identifier for an async dispatcher at `level`.
+pub fn ready_mask_ident(level: u8) -> Ident {
+    mark_internal_name(&format!("ready_mask_prio_{level}"))
+}
+
+/// Returns the bitmask bit index (`0..32`) for software task `name` at priority `level`,
+/// or `None` if that dispatcher has 0, 1, or more than 32 tasks (linear dispatch).
+pub fn task_ready_bit(analysis: &crate::analyze::Analysis, level: u8, name: &Ident) -> Option<u32> {
+    let channel = analysis.channels.get(&level)?;
+    let len = channel.tasks.len();
+    if !(2..=32).contains(&len) {
+        return None;
+    }
+    channel
+        .tasks
+        .iter()
+        .position(|t| t == name)
+        .map(|idx| idx as u32)
+}
+
 /// The name to get better RT flag errors
 pub fn rt_err_ident() -> Ident {
     Ident::new(
