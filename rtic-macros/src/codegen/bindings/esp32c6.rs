@@ -106,9 +106,9 @@ mod esp32c6 {
                 "Maximum priority used by interrupt vector '{name}' is more than supported by hardware"
             );
             let es_zero = format!("Priority {priority} used by interrupt vector '{name}' is less than supported by hardware");
-            // Compile time assert that this priority is supported by the device
+            // Compile time assert that this priority is supported by the device (1..=15)
             stmts.push(quote!(
-                const _: () =  if (#max_prio) <= #priority as usize { ::core::panic!(#es); };
+                const _: () =  if (#max_prio) < #priority as usize { ::core::panic!(#es); };
                 const _: () =  if (#min_prio) > #priority as usize { ::core::panic!(#es_zero);};
             ));
             stmts.push(quote!(
@@ -167,6 +167,17 @@ mod esp32c6 {
             // If not enough tasks and first still is None, may cause
             // "custom attribute panicked" due to unwrap on None
             return Err(parse::Error::new(first.unwrap().span(), s));
+        }
+
+        let total_ints = need + app.hardware_tasks.len();
+        if total_ints > EXTERNAL_INTERRUPTS.len() {
+            return Err(parse::Error::new(
+                Span::call_site(),
+                format!(
+                    "too many interrupts for ESP32-C6 (dispatchers + hardware tasks = {total_ints}, max supported = {})",
+                    EXTERNAL_INTERRUPTS.len()
+                ),
+            ));
         }
         Ok(())
     }

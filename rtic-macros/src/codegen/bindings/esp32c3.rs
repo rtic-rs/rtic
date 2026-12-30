@@ -101,9 +101,9 @@ mod esp32c3 {
                 "Maximum priority used by interrupt vector '{name}' is more than supported by hardware"
             );
             let es_zero = format!("Priority {priority} used by interrupt vector '{name}' is less than supported by hardware");
-            // Compile time assert that this priority is supported by the device
+            // Compile time assert that this priority is supported by the device (1..=15)
             stmts.push(quote!(
-                const _: () =  if (#max_prio) <= #priority as usize { ::core::panic!(#es); };
+                const _: () =  if (#max_prio) < #priority as usize { ::core::panic!(#es); };
                 const _: () =  if (#min_prio) > #priority as usize { ::core::panic!(#es_zero);};
             ));
             stmts.push(quote!(
