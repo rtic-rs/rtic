@@ -9,6 +9,7 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ### Changed
 
+- Elide `rtic::export::lock()` at compile time for tasks whose static priority is `>=` a shared resource's ceiling (via a zero-overhead `rtic::Mutex` proxy)
 - Upgraded from syn 2.x to syn 3.x
 
 ## [v2.4.0] - 2026-10-21

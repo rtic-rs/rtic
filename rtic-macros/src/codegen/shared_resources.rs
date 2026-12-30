@@ -104,6 +104,68 @@ pub fn codegen(app: &App, analysis: &Analysis) -> TokenStream2 {
                 ceiling,
                 &ptr,
             ));
+
+            // Compile-time lock elision: if any task accessing this resource exclusively has
+            // static priority >= ceiling, emit a zero-overhead proxy that skips masking.
+            let any_at_ceiling = app.hardware_tasks.values().any(|t| {
+                t.args.priority >= ceiling
+                    && t.args
+                        .shared_resources
+                        .get(name)
+                        .is_some_and(|a| a.is_exclusive())
+            }) || app.software_tasks.values().any(|t| {
+                t.args.priority >= ceiling
+                    && t.args
+                        .shared_resources
+                        .get(name)
+                        .is_some_and(|a| a.is_exclusive())
+            }) || app.idle.as_ref().is_some_and(|idle| {
+                ceiling == 0
+                    && idle
+                        .args
+                        .shared_resources
+                        .get(name)
+                        .is_some_and(|a| a.is_exclusive())
+            });
+
+            if any_at_ceiling {
+                let unlocked_name = util::no_lock_needed_ident(name);
+                mod_resources.push(quote!(
+                    #[doc(hidden)]
+                    #[allow(non_camel_case_types)]
+                    #(#cfgs)*
+                    pub struct #unlocked_name<'a> {
+                        __rtic_internal_p: ::core::marker::PhantomData<(&'a (), *const u8)>,
+                    }
+
+                    #(#cfgs)*
+                    unsafe impl<'a> Sync for #unlocked_name<'a> {}
+
+                    #(#cfgs)*
+                    impl<'a> #unlocked_name<'a> {
+                        #[inline(always)]
+                        pub unsafe fn new() -> Self {
+                            #unlocked_name { __rtic_internal_p: ::core::marker::PhantomData }
+                        }
+                    }
+                ));
+
+                mod_app.push(quote!(
+                    #(#cfgs)*
+                    impl<'a> rtic::Mutex for shared_resources::#unlocked_name<'a> {
+                        type T = #ty;
+
+                        #[inline(always)]
+                        fn lock<RTIC_INTERNAL_R>(
+                            &mut self,
+                            f: impl FnOnce(&mut #ty) -> RTIC_INTERNAL_R,
+                        ) -> RTIC_INTERNAL_R {
+                            // Task priority >= resource ceiling: no masking required.
+                            unsafe { f(&mut *(#ptr)) }
+                        }
+                    }
+                ));
+            }
         }
     }
 

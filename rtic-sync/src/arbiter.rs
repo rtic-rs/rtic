@@ -169,14 +169,18 @@ impl<T> Arbiter<T> {
 
     /// Hand the lock over to the next waiter, or mark it as free if there is none.
     fn release(&self) {
-        critical_section::with(|_| {
-            fence(Ordering::SeqCst);
-
-            match self.wait_queue.pop() {
-                Some(next) => next.wake(),
-                None => self.taken.store(false, Ordering::Relaxed),
+        let next = critical_section::with(|cs| match self.wait_queue.pop_locked(cs) {
+            Some(next) => Some(next),
+            None => {
+                self.taken.store(false, Ordering::Relaxed);
+                None
             }
-        })
+        });
+
+        // Wake the next waiter outside the global critical section.
+        if let Some(next) = next {
+            next.wake();
+        }
     }
 }
 

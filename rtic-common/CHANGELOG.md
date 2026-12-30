@@ -7,6 +7,10 @@ For each category, *Added*, *Changed*, *Fixed* add new entries at the top!
 
 ## [Unreleased]
 
+### Added
+
+- `DoublyLinkedList::pop_locked(&self, _cs: CriticalSection)` to avoid nested critical sections when the caller already holds one
+
 ## v1.3.0 - 2026-11-04
 
 ### Added

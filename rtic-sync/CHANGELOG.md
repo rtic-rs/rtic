@@ -9,6 +9,7 @@ For each category, _Added_, _Changed_, _Fixed_ add new entries at the top!
 
 ### Changed
 
+- Use `DoublyLinkedList::pop_locked()` in `Arbiter::release()` to eliminate the nested critical section (`3 → 2` CS per `try_access + drop`) and wake the next waiter outside the CS
 - Require `heapless` v0.9.4 (RUSTSEC-2026-0574 to RUSTSEC-2026-0582)
 
 ## v1.6.1 - 2026-11-04

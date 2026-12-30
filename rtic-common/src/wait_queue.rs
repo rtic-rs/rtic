@@ -47,41 +47,41 @@ impl<T: Clone> DoublyLinkedList<T> {
 
     /// Pop the first element in the queue.
     pub fn pop(&self) -> Option<T> {
-        cs::with(|_| {
-            // Make sure all previous writes are visible
-            core::sync::atomic::fence(Ordering::SeqCst);
+        cs::with(|cs| self.pop_locked(cs))
+    }
 
-            let head = self.head.load(Self::R);
+    /// Pop the first element in the queue while the caller already holds a [`critical_section::CriticalSection`].
+    pub fn pop_locked(&self, _cs: cs::CriticalSection) -> Option<T> {
+        let head = self.head.load(Self::R);
 
-            // SAFETY: `as_ref` is safe as `insert` requires a valid reference to a link
-            if let Some(head_ref) = unsafe { head.as_ref() } {
-                // Move head to the next element
-                self.head.store(head_ref.next.load(Self::R), Self::R);
+        // SAFETY: `as_ref` is safe as `insert` requires a valid reference to a link
+        if let Some(head_ref) = unsafe { head.as_ref() } {
+            // Move head to the next element
+            self.head.store(head_ref.next.load(Self::R), Self::R);
 
-                let tail = self.tail.load(Self::R);
-                if head == tail {
-                    // The queue is empty
-                    self.tail.store(null_mut(), Self::R);
-                }
-
-                if let Some(next_ref) = unsafe { head_ref.next.load(Self::R).as_ref() } {
-                    next_ref.prev.store(null_mut(), Self::R);
-                }
-
-                // Clear the pointers in the node.
-                head_ref.next.store(null_mut(), Self::R);
-                head_ref.prev.store(null_mut(), Self::R);
-                head_ref.is_popped.store(true, Self::R);
-
-                // SAFETY: `val` is only accessed in a critical section, and `is_popped` is set,
-                // so `update_waker` will not change it while `clone` runs.
-                let head_val = unsafe { &*head_ref.val.get() }.clone();
-
-                return Some(head_val);
+            let tail = self.tail.load(Self::R);
+            if head == tail {
+                // The queue is empty
+                self.tail.store(null_mut(), Self::R);
             }
 
-            None
-        })
+            if let Some(next_ref) = unsafe { head_ref.next.load(Self::R).as_ref() } {
+                next_ref.prev.store(null_mut(), Self::R);
+            }
+
+            // Clear the pointers in the node.
+            head_ref.next.store(null_mut(), Self::R);
+            head_ref.prev.store(null_mut(), Self::R);
+            head_ref.is_popped.store(true, Self::R);
+
+            // SAFETY: `val` is only accessed in a critical section, and `is_popped` is set,
+            // so `update_waker` will not change it while `clone` runs.
+            let head_val = unsafe { &*head_ref.val.get() }.clone();
+
+            return Some(head_val);
+        }
+
+        None
     }
 
     /// Put an element at the back of the queue.
