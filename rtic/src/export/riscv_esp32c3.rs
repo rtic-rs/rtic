@@ -60,11 +60,16 @@ pub unsafe fn lock<T, R>(ptr: *mut T, ceiling: u8, f: impl FnOnce(&mut T) -> R) 
                 .read()
                 .cpu_int_thresh()
                 .bits();
+            //esp32c3 lets interrupts with prio equal to threshold through so we up it by one
+            let target = ceiling + 1;
+            if current >= target {
+                // Already at or above the resource ceiling: omit redundant threshold writes.
+                return f(&mut *ptr);
+            }
 
             (*INTERRUPT_CORE0::ptr())
                 .cpu_int_thresh()
-                .write(|w| w.cpu_int_thresh().bits(ceiling + 1));
-            //esp32c3 lets interrupts with prio equal to threshold through so we up it by one
+                .write(|w| w.cpu_int_thresh().bits(target));
             let r = f(&mut *ptr);
 
             (*INTERRUPT_CORE0::ptr())

@@ -67,10 +67,9 @@ impl TimerBackend {
                 .offset(cpu_interrupt_number)
                 .write_volatile(15);
         }
-        timer.conf().write(|w| w.timer_unit0_work_en().set_bit());
         timer
             .conf()
-            .write(|w| w.timer_unit1_core0_stall_en().clear_bit());
+            .modify(|_, w| w.timer_unit0_work_en().set_bit().timer_unit1_core0_stall_en().clear_bit());
         TIMER_QUEUE.initialize(Self {})
     }
 }
@@ -96,21 +95,18 @@ impl TimerQueueBackend for TimerBackend {
         let systimer = unsafe { esp32c3::Peripherals::steal() }.SYSTIMER;
         systimer
             .target0_conf()
-            .write(|w| w.timer_unit_sel().set_bit());
-        systimer
-            .target0_conf()
-            .write(|w| w.period_mode().clear_bit());
+            .write(|w| w.timer_unit_sel().set_bit().period_mode().clear_bit());
         systimer
             .trgt(0)
             .lo()
-            .write(|w| unsafe { w.bits((instant & 0xFFFFFFFF).try_into().unwrap()) });
+            .write(|w| unsafe { w.bits(instant as u32) });
         systimer
             .trgt(0)
             .hi()
-            .write(|w| unsafe { w.bits((instant >> 32).try_into().unwrap()) });
+            .write(|w| unsafe { w.bits((instant >> 32) as u32) });
         systimer.comp0_load().write(|w| w.load().set_bit()); //sync period to comp register
-        systimer.conf().write(|w| w.target0_work_en().set_bit());
-        systimer.int_ena().write(|w| w.target0().set_bit());
+        systimer.conf().modify(|_, w| w.target0_work_en().set_bit());
+        systimer.int_ena().modify(|_, w| w.target0().set_bit());
     }
 
     fn clear_compare_flag() {
@@ -124,12 +120,14 @@ impl TimerQueueBackend for TimerBackend {
         extern "C" {
             fn interrupt31();
         }
-        //run the timer interrupt handler in a critical section to emulate a max priority
-        //interrupt.
-        //since there is no hardware support for pending a timer interrupt.
+        // Run the timer interrupt handler with interrupts disabled, restoring the previous
+        // interrupt state so calling this inside a critical section never re-enables interrupts.
+        let prev_mie = riscv::register::mstatus::read().mie();
         riscv::interrupt::disable();
         unsafe { interrupt31() };
-        unsafe { riscv::interrupt::enable() };
+        if prev_mie {
+            unsafe { riscv::interrupt::enable() };
+        }
     }
 
     fn timer_queue() -> &'static TimerQueue<Self> {
